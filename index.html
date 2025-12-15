@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>条形统计图生成工具</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .input-panel {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .chart-panel {
+            flex: 2;
+            min-width: 500px;
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .panel-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+        }
+        
+        input, textarea, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border 0.3s;
+        }
+        
+        input:focus, textarea:focus, select:focus {
+            border-color: #4b6cb7;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(75, 108, 183, 0.2);
+        }
+        
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .hint {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .input-row {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .input-row .form-group {
+            flex: 1;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 25px;
+            background: #4b6cb7;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        
+        .btn:hover {
+            background: #3a5795;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-generate {
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .btn-export {
+            background: #27ae60;
+        }
+        
+        .btn-export:hover {
+            background: #219653;
+        }
+        
+        .btn-reset {
+            background: #e74c3c;
+        }
+        
+        .btn-reset:hover {
+            background: #c0392b;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+            margin-bottom: 25px;
+        }
+        
+        .chart-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        
+        .control-group {
+            flex: 1;
+            min-width: 150px;
+        }
+        
+        .color-picker {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .color-option {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.2s;
+            border: 2px solid transparent;
+        }
+        
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+        
+        .color-option.active {
+            border-color: #333;
+            transform: scale(1.1);
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .example-data {
+            background: #f8f9fa;
+            border-left: 4px solid #4b6cb7;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 0 6px 6px 0;
+        }
+        
+        .example-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+        
+        .example-text {
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+        
+        @media (max-width: 900px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .input-panel, .chart-panel {
+                min-width: 100%;
+            }
+            
+            .chart-container {
+                height: 350px;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .input-row {
+                flex-direction: column;
+                gap: 0;
+            }
+            
+            .chart-container {
+                height: 300px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>条形统计图生成工具</h1>
+            <p class="subtitle">输入图表名称、类目和数据，自动生成专业条形统计图。支持自定义颜色、样式和实时预览。</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="input-panel">
+                <h2 class="panel-title">图表数据输入</h2>
+                
+                <div class="form-group">
+                    <label for="chart-title">统计图名称</label>
+                    <input type="text" id="chart-title" placeholder="例如：2023年各部门销售额统计">
+                </div>
+                
+                <div class="form-group">
+                    <label for="chart-categories">类目（用逗号分隔）</label>
+                    <textarea id="chart-categories" placeholder="例如：销售部,技术部,市场部,财务部,人事部"></textarea>
+                    <div class="hint">请输入各个类目，用逗号、分号或换行分隔</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="chart-data">数据（用逗号分隔）</label>
+                    <textarea id="chart-data" placeholder="例如：120, 180, 90, 60, 50"></textarea>
+                    <div class="hint">请输入与类目数量对应的数值，用逗号、分号或换行分隔</div>
+                </div>
+                
+                <div class="input-row">
+                    <div class="form-group">
+                        <label for="bar-width">条形宽度</label>
+                        <input type="range" id="bar-width" min="20" max="100" value="50">
+                        <div class="hint" id="bar-width-value">50%</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="chart-style">图表样式</label>
+                        <select id="chart-style">
+                            <option value="vertical">垂直条形图</option>
+                            <option value="horizontal">水平条形图</option>
+                            <option value="rounded">圆角条形图</option>
+                            <option value="gradient">渐变条形图</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button id="generate-btn" class="btn btn-generate">生成条形统计图</button>
+                
+                <div class="example-data">
+                    <div class="example-title">示例数据：</div>
+                    <div class="example-text">
+                        <strong>类目：</strong> 第一季度, 第二季度, 第三季度, 第四季度<br>
+                        <strong>数据：</strong> 450, 520, 480, 600<br>
+                        <em>点击"生成条形统计图"按钮查看示例效果</em>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-panel">
+                <h2 class="panel-title">统计图预览</h2>
+                
+                <div class="chart-container">
+                    <canvas id="chart-canvas"></canvas>
+                </div>
+                
+                <div class="chart-controls">
+                    <div class="control-group">
+                        <label>颜色主题</label>
+                        <div class="color-picker">
+                            <div class="color-option active" style="background-color: #4b6cb7;" data-theme="blue"></div>
+                            <div class="color-option" style="background-color: #2ecc71;" data-theme="green"></div>
+                            <div class="color-option" style="background-color: #e74c3c;" data-theme="red"></div>
+                            <div class="color-option" style="background-color: #f39c12;" data-theme="orange"></div>
+                            <div class="color-option" style="background-color: #9b59b6;" data-theme="purple"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>图表操作</label>
+                        <div style="display: flex; gap: 10px;">
+                            <button id="export-btn" class="btn btn-export">导出图表</button>
+                            <button id="reset-btn" class="btn btn-reset">重置数据</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>© 2023 条形统计图生成工具 | 使用 Chart.js 构建 | 数据仅在本地处理，不会上传到任何服务器</p>
+        </div>
+    </div>
+
+    <script>
+        // 初始化变量
+        let myChart = null;
+        let currentColorTheme = 'blue';
+        let currentBarWidth = 50;
+        
+        // 颜色主题配置
+        const colorThemes = {
+            blue: { 
+                backgroundColor: 'rgba(75, 108, 183, 0.7)',
+                borderColor: 'rgba(75, 108, 183, 1)',
+                hoverColor: 'rgba(75, 108, 183, 0.9)'
+            },
+            green: { 
+                backgroundColor: 'rgba(46, 204, 113, 0.7)',
+                borderColor: 'rgba(46, 204, 113, 1)',
+                hoverColor: 'rgba(46, 204, 113, 0.9)'
+            },
+            red: { 
+                backgroundColor: 'rgba(231, 76, 60, 0.7)',
+                borderColor: 'rgba(231, 76, 60, 1)',
+                hoverColor: 'rgba(231, 76, 60, 0.9)'
+            },
+            orange: { 
+                backgroundColor: 'rgba(243, 156, 18, 0.7)',
+                borderColor: 'rgba(243, 156, 18, 1)',
+                hoverColor: 'rgba(243, 156, 18, 0.9)'
+            },
+            purple: { 
+                backgroundColor: 'rgba(155, 89, 182, 0.7)',
+                borderColor: 'rgba(155, 89, 182, 1)',
+                hoverColor: 'rgba(155, 89, 182, 0.9)'
+            }
+        };
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 设置示例数据
+            document.getElementById('chart-title').value = '2023年各部门销售额统计';
+            document.getElementById('chart-categories').value = '销售部, 技术部, 市场部, 财务部, 人事部';
+            document.getElementById('chart-data').value = '120, 180, 90, 60, 50';
+            
+            // 绑定事件监听器
+            document.getElementById('generate-btn').addEventListener('click', generateChart);
+            document.getElementById('export-btn').addEventListener('click', exportChart);
+            document.getElementById('reset-btn').addEventListener('click', resetData);
+            document.getElementById('bar-width').addEventListener('input', updateBarWidth);
+            document.getElementById('chart-style').addEventListener('change', updateChartStyle);
+            
+            // 颜色选择器事件
+            document.querySelectorAll('.color-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    // 移除所有active类
+                    document.querySelectorAll('.color-option').forEach(opt => {
+                        opt.classList.remove('active');
+                    });
+                    
+                    // 添加active类到当前选项
+                    this.classList.add('active');
+                    
+                    // 更新颜色主题
+                    currentColorTheme = this.getAttribute('data-theme');
+                    
+                    // 如果图表已存在，更新颜色
+                    if (myChart) {
+                        updateChartColors();
+                    }
+                });
+            });
+            
+            // 初始生成一个示例图表
+            generateChart();
+        });
+        
+        // 生成图表函数
+        function generateChart() {
+            // 获取输入值
+            const title = document.getElementById('chart-title').value.trim() || '统计图';
+            const categoriesInput = document.getElementById('chart-categories').value.trim();
+            const dataInput = document.getElementById('chart-data').value.trim();
+            
+            // 解析类目和数据
+            const categories = parseInput(categoriesInput);
+            const dataValues = parseInput(dataInput).map(val => {
+                const num = parseFloat(val);
+                return isNaN(num) ? 0 : num;
+            });
+            
+            // 验证数据
+            if (categories.length === 0) {
+                alert('请输入至少一个类目！');
+                return;
+            }
+            
+            if (dataValues.length === 0) {
+                alert('请输入至少一个数据值！');
+                return;
+            }
+            
+            // 如果数据数量与类目不匹配，调整数据
+            const data = [];
+            for (let i = 0; i < categories.length; i++) {
+                data.push(dataValues[i] || 0);
+            }
+            
+            // 获取图表样式
+            const chartStyle = document.getElementById('chart-style').value;
+            
+            // 获取画布上下文
+            const ctx = document.getElementById('chart-canvas').getContext('2d');
+            
+            // 如果已有图表，销毁它
+            if (myChart) {
+                myChart.destroy();
+            }
+            
+            // 根据样式配置图表
+            let chartConfig = getChartConfig(title, categories, data, chartStyle);
+            
+            // 创建新图表
+            myChart = new Chart(ctx, chartConfig);
+        }
+        
+        // 解析输入字符串为数组
+        function parseInput(input) {
+            // 替换中文逗号、分号为英文逗号
+            const normalized = input.replace(/，/g, ',').replace(/；/g, ',').replace(/\n/g, ',');
+            
+            // 分割并过滤空值
+            return normalized.split(',')
+                .map(item => item.trim())
+                .filter(item => item !== '');
+        }
+        
+        // 获取图表配置
+        function getChartConfig(title, categories, data, style) {
+            const colors = colorThemes[currentColorTheme];
+            const barWidthPercentage = currentBarWidth / 100;
+            
+            // 基础配置
+            let config = {
+                type: 'bar',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        label: '数据',
+                        data: data,
+                        backgroundColor: colors.backgroundColor,
+                        borderColor: colors.borderColor,
+                        borderWidth: 1,
+                        hoverBackgroundColor: colors.hoverColor,
+                        borderRadius: style === 'rounded' ? 10 : 0,
+                        borderSkipped: false,
+                        barPercentage: barWidthPercentage
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: title,
+                            font: {
+                                size: 18
+                            },
+                            padding: {
+                                top: 10,
+                                bottom: 30
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+                            titleFont: {
+                                size: 14
+                            },
+                            bodyFont: {
+                                size: 14
+                            },
+                            padding: 12,
+                            cornerRadius: 6
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                font: {
+                                    size: 13
+                                }
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            },
+                            ticks: {
+                                font: {
+                                    size: 13
+                                }
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeOutQuart'
+                    }
+                }
+            };
+            
+            // 根据样式调整配置
+            if (style === 'horizontal') {
+                config.type = 'bar';
+                config.indexAxis = 'y';
+            } else if (style === 'gradient') {
+                config.data.datasets[0].backgroundColor = createGradient(colors.backgroundColor);
+            }
+            
+            return config;
+        }
+        
+        // 创建渐变背景
+        function createGradient(baseColor) {
+            const ctx = document.getElementById('chart-canvas').getContext('2d');
+            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            
+            // 根据基础颜色创建渐变
+            gradient.addColorStop(0, baseColor.replace('0.7', '0.9'));
+            gradient.addColorStop(1, baseColor.replace('0.7', '0.4'));
+            
+            return gradient;
+        }
+        
+        // 更新图表颜色
+        function updateChartColors() {
+            if (!myChart) return;
+            
+            const colors = colorThemes[currentColorTheme];
+            const chartStyle = document.getElementById('chart-style').value;
+            
+            myChart.data.datasets[0].backgroundColor = chartStyle === 'gradient' ? 
+                createGradient(colors.backgroundColor) : colors.backgroundColor;
+            myChart.data.datasets[0].borderColor = colors.borderColor;
+            myChart.data.datasets[0].hoverBackgroundColor = colors.hoverColor;
+            
+            myChart.update();
+        }
+        
+        // 更新条形宽度
+        function updateBarWidth() {
+            currentBarWidth = parseInt(this.value);
+            document.getElementById('bar-width-value').textContent = `${currentBarWidth}%`;
+            
+            if (myChart) {
+                myChart.data.datasets[0].barPercentage = currentBarWidth / 100;
+                myChart.update();
+            }
+        }
+        
+        // 更新图表样式
+        function updateChartStyle() {
+            if (myChart) {
+                generateChart();
+            }
+        }
+        
+        // 导出图表为图片
+        function exportChart() {
+            if (!myChart) {
+                alert('请先生成图表！');
+                return;
+            }
+            
+            const link = document.createElement('a');
+            link.download = '统计图.png';
+            link.href = document.getElementById('chart-canvas').toDataURL('image/png');
+            link.click();
+        }
+        
+        // 重置数据
+        function resetData() {
+            document.getElementById('chart-title').value = '';
+            document.getElementById('chart-categories').value = '';
+            document.getElementById('chart-data').value = '';
+            
+            // 销毁现有图表
+            if (myChart) {
+                myChart.destroy();
+                myChart = null;
+            }
+        }
+    </script>
+</body>
+</html>
